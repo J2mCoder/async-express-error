@@ -1,6 +1,6 @@
 # GitHub Actions - Configuration requise
 
-⚠️ **IMPORTANT** : NPM a révoqué tous les "Classic Tokens" en 2024. Vous devez maintenant utiliser des **Granular Access Tokens**.
+**IMPORTANT** : NPM a révoqué tous les "Classic Tokens" en 2024. Vous devez maintenant utiliser des **Granular Access Tokens**.
 
 ## Configuration du workflow de publication NPM
 
@@ -17,11 +17,11 @@
      - Sélectionner **Only select packages**
      - Chercher et sélectionner `async-express-error`
    - **Permissions** :
-     - ✅ **Read and Write** (pour pouvoir publier)
+     - **Read and Write** (pour pouvoir publier)
 5. Cliquer sur **Generate Token**
 6. **Copier immédiatement le token** (il commence par `npm_...`)
 
-⚠️ **Le token ne s'affichera qu'une seule fois !** Si vous le perdez, vous devrez en créer un nouveau.
+**Le token ne s'affichera qu'une seule fois.** Si vous le perdez, vous devrez en créer un nouveau.
 
 ### 2. Ajouter le secret dans GitHub
 
@@ -34,7 +34,7 @@
    - **Secret** : Coller le token NPM copié à l'étape 1
 6. Cliquer sur **Add secret**
 
-✅ Configuration terminée !
+Configuration terminée.
 
 ### 3. Vérifier que le workflow fonctionne
 
@@ -72,7 +72,7 @@ git push origin main --tags
 ### 5. Surveiller la publication
 
 1. Aller sur l'onglet **Actions** de votre repo GitHub
-2. Le workflow **"Publish to NPM"** doit être vert ✅
+2. Le workflow **"Publish to NPM"** doit être vert
 3. Vérifier sur [npmjs.com/package/async-express-error](https://www.npmjs.com/package/async-express-error)
 
 ---

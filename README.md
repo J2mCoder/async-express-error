@@ -7,17 +7,17 @@
 
 ## Description
 
-`async-express-error` est une bibliothèque utilitaire pour Express.js qui permet de gérer les erreurs de manière centralisée dans les fonctions asynchrones. Elle enveloppe les fonctions asynchrones pour capturer et transmettre automatiquement les erreurs au middleware `next()` d'Express, simplifiant ainsi la gestion des erreurs dans vos routes.
+`async-express-error` est une bibliothèque utilitaire pour Express.js qui centralise la gestion des erreurs des fonctions asynchrones. Elle enveloppe un handler asynchrone et transmet automatiquement ses erreurs au middleware `next()` d'Express, sans try/catch dans chaque route.
 
-✨ **Nouveau dans la v2.0.0** : Support TypeScript complet avec types génériques !
+Le support TypeScript est complet, avec des types génériques alignés sur ceux d'Express.
 
 ## Fonctionnalités
 
-- 🎯 **Gestion automatique des erreurs** - Plus besoin de try/catch dans chaque route
-- 🔷 **TypeScript support complet** - Types génériques pour une inférence de type optimale
-- 🧪 **100% testé** - Suite de tests complète avec Jest
-- 📦 **Léger** - Zéro dépendance runtime
-- ⚡ **Compatible** - Fonctionne avec Express 4 et 5
+- Gestion automatique des erreurs asynchrones et synchrones
+- Support TypeScript complet avec types génériques
+- Suite de tests Jest complète
+- Aucune dépendance à l'exécution
+- Compatible avec Express 4 et 5
 
 ## Installation
 
@@ -25,20 +25,29 @@
 npm install async-express-error
 ```
 
+### Formats de module
+
+Le paquet fournit deux builds, sélectionnés automatiquement par Node et les bundlers :
+
+- CommonJS : `require("async-express-error")`
+- ES Modules : `import asyncHandler from "async-express-error"`
+
+Les deux formats exposent `asyncHandler` en export par défaut et en export nommé.
+
 ## Utilisation
 
 ### JavaScript
 
 ```javascript
 const express = require("express");
-const asyncHandler = require("async-express-error");
+const { asyncHandler } = require("async-express-error");
 
 const app = express();
 
 // Exemple d'une route utilisant async-express-error
 app.get(
   "/users/:id",
-  asyncHandler(async (req, res, next) => {
+  asyncHandler(async (req, res) => {
     const user = await getUserById(req.params.id);
     res.json(user);
   })
@@ -53,10 +62,10 @@ app.use((err, req, res, next) => {
 app.listen(3000);
 ```
 
-### TypeScript (Recommandé)
+### TypeScript (recommandé)
 
 ```typescript
-import express, { Request, Response, NextFunction } from "express";
+import express, { NextFunction, Request, Response } from "express";
 import asyncHandler from "async-express-error";
 
 const app = express();
@@ -156,26 +165,30 @@ app.get(
 
 ### `asyncHandler(fn)`
 
-Enveloppe une fonction asynchrone Express pour capturer automatiquement les erreurs.
+Enveloppe une fonction asynchrone Express pour capturer automatiquement les erreurs et les transmettre à `next()`.
+
+Les erreurs levées de manière synchrone ou asynchrone sont transmises au middleware d'erreur d'Express.
 
 #### Paramètres de type générique
 
-- `P` - Type des paramètres de route (`req.params`)
-- `ResBody` - Type du corps de réponse (`res.json()`)
-- `ReqBody` - Type du corps de requête (`req.body`)
-- `ReqQuery` - Type des paramètres de requête (`req.query`)
+- `P` : type des paramètres de route (`req.params`)
+- `ResBody` : type du corps de réponse (`res.json()`)
+- `ReqBody` : type du corps de requête (`req.body`)
+- `ReqQuery` : type des paramètres de requête (`req.query`)
+
+Les valeurs par défaut reprennent celles des types Express. Les paramètres génériques sont optionnels : `asyncHandler(fn)` fonctionne sans annotation.
 
 #### Paramètres
 
-- `fn` : `AsyncRequestHandler<P, ResBody, ReqBody, ReqQuery>` - La fonction asynchrone à envelopper
+- `fn` : `AsyncRequestHandler<P, ResBody, ReqBody, ReqQuery>` — la fonction asynchrone à envelopper
 
-#### Retourne
+#### Retour
 
-Une fonction middleware Express qui gère automatiquement les erreurs.
+`RequestHandler<P, ResBody, ReqBody, ReqQuery>` : un handler directement utilisable dans `app.get()`, `app.post()`, etc.
 
 ## Contribution
 
-Les contributions sont les bienvenues !
+Les contributions sont les bienvenues.
 
 1. Fork le projet
 2. Créez votre branche (`git checkout -b feature/AmazingFeature`)
@@ -211,22 +224,22 @@ Ce projet utilise GitHub Actions pour l'intégration et le déploiement continus
 
 ### Workflows
 
-- **CI** : Exécute les tests, le linting et le build sur chaque PR/push
-- **Publish** : Publie automatiquement sur npm et crée une release GitHub
+- **CI** : exécute les tests, le linting et le build sur chaque PR et push, avec Node 18, 20 et 22 ainsi que `@types/express` v4 et v5
+- **Publish** : publie automatiquement sur npm et crée une release GitHub
 
 ### Publier une nouvelle version
 
 ```bash
-# Créer un nouveau tag (patch, minor, ou major)
+# Créer un nouveau tag (patch, minor ou major)
 npm version patch
 
 # Pousser le tag
 git push origin main --tags
 
-# GitHub Actions publie automatiquement sur npm !
+# GitHub Actions publie automatiquement sur npm
 ```
 
-⚠️ **Configuration requise** : Ajouter le secret `NPM_TOKEN` dans les paramètres GitHub du repository. Voir [NPM_SETUP.md](.github/NPM_SETUP.md) pour les instructions.
+**Configuration requise** : ajouter le secret `NPM_TOKEN` dans les paramètres GitHub du repository. Voir [NPM_SETUP.md](.github/NPM_SETUP.md) pour les instructions.
 
 ## Licence
 
@@ -234,14 +247,4 @@ Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de 
 
 ## Changelog
 
-### 2.0.0
-
-- ✨ Support TypeScript complet avec types génériques
-- 🧪 Suite de tests Jest complète
-- 🔧 Configuration ESLint + Prettier
-- 📦 Exports améliorés pour CommonJS et ESM
-- 📝 Documentation TypeScript améliorée
-
-### 1.0.6
-
-- Version initiale avec support JavaScript
+Voir [CHANGELOG.md](CHANGELOG.md).

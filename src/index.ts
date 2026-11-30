@@ -1,20 +1,41 @@
-import { Request, Response, NextFunction } from "express";
+import { NextFunction, Request, RequestHandler, Response } from "express";
 
 /**
- * Type pour une fonction handler Express asynchrone
+ * Valeurs par défaut alignées sur celles des types Express.
+ * Elles conservent le comportement de `Request` et `Response` lorsque
+ * aucun type générique n'est fourni (`req.body` reste notamment `any`).
  */
-export type AsyncRequestHandler = (
-  req: Request,
-  res: Response,
+type DefaultParams = Request["params"];
+type DefaultBody = Request["body"];
+type DefaultQuery = Request["query"];
+
+/**
+ * Type d'un handler Express asynchrone.
+ *
+ * Les paramètres génériques reprennent ceux de `Request` :
+ * - `P` : type de `req.params`
+ * - `ResBody` : type du corps de réponse (`res.json()`)
+ * - `ReqBody` : type de `req.body`
+ * - `ReqQuery` : type de `req.query`
+ */
+export type AsyncRequestHandler<
+  P = DefaultParams,
+  ResBody = DefaultBody,
+  ReqBody = DefaultBody,
+  ReqQuery = DefaultQuery,
+> = (
+  req: Request<P, ResBody, ReqBody, ReqQuery>,
+  res: Response<ResBody>,
   next: NextFunction
 ) => Promise<void> | Promise<unknown>;
 
 /**
  * Enveloppe une fonction asynchrone pour gérer les erreurs de manière centralisée.
- * Capture les erreurs et les transmet au middleware next() d'Express.
+ * Les erreurs, synchrones comme asynchrones, sont transmises au middleware
+ * `next()` d'Express.
  *
  * @param fn - La fonction asynchrone à envelopper
- * @returns Une fonction enveloppée qui gère les erreurs automatiquement
+ * @returns Un handler Express qui transmet les erreurs à `next()`
  *
  * @example
  * ```typescript
@@ -32,11 +53,20 @@ export type AsyncRequestHandler = (
  * );
  * ```
  */
-function asyncHandler(
-  fn: AsyncRequestHandler
-): (req: Request, res: Response, next: NextFunction) => void {
+function asyncHandler<
+  P = DefaultParams,
+  ResBody = DefaultBody,
+  ReqBody = DefaultBody,
+  ReqQuery = DefaultQuery,
+>(
+  fn: AsyncRequestHandler<P, ResBody, ReqBody, ReqQuery>
+): RequestHandler<P, ResBody, ReqBody, ReqQuery> {
   return (req, res, next): void => {
-    Promise.resolve(fn(req, res, next)).catch(next);
+    try {
+      Promise.resolve(fn(req, res, next)).catch(next);
+    } catch (error) {
+      next(error);
+    }
   };
 }
 

@@ -1,5 +1,5 @@
-import { Request, Response, NextFunction } from "express";
-import asyncHandler from "../src/index";
+import { NextFunction, Request, RequestHandler, Response } from "express";
+import asyncHandler, { AsyncRequestHandler } from "../src/index";
 
 describe("asyncHandler", () => {
   let mockReq: Partial<Request>;
@@ -25,11 +25,7 @@ describe("asyncHandler", () => {
       const asyncFn = jest.fn().mockResolvedValue(undefined);
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(asyncFn).toHaveBeenCalledWith(mockReq, mockRes, mockNext);
       expect(mockNext).not.toHaveBeenCalled();
@@ -40,11 +36,7 @@ describe("asyncHandler", () => {
       const asyncFn = jest.fn().mockResolvedValue(result);
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(asyncFn).toHaveBeenCalled();
     });
@@ -57,11 +49,7 @@ describe("asyncHandler", () => {
       };
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(resolved).toBe(true);
       expect(mockNext).not.toHaveBeenCalled();
@@ -74,11 +62,7 @@ describe("asyncHandler", () => {
       const asyncFn = jest.fn().mockRejectedValue(error);
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledWith(error);
       expect(mockNext).toHaveBeenCalledTimes(1);
@@ -91,13 +75,22 @@ describe("asyncHandler", () => {
       });
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledWith(error);
+    });
+
+    it("devrait transmettre une erreur levée de manière synchrone", () => {
+      const error = new Error("Sync error");
+      const syncFn = (() => {
+        throw error;
+      }) as unknown as AsyncRequestHandler;
+
+      const wrappedHandler = asyncHandler(syncFn);
+      wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
+
+      expect(mockNext).toHaveBeenCalledWith(error);
+      expect(mockNext).toHaveBeenCalledTimes(1);
     });
 
     it("devrait transmettre différents types d'erreurs", async () => {
@@ -115,11 +108,7 @@ describe("asyncHandler", () => {
         const asyncFn = jest.fn().mockRejectedValue(error);
         const wrappedHandler = asyncHandler(asyncFn);
 
-        await wrappedHandler(
-          mockReq as Request,
-          mockRes as Response,
-          mockNext
-        );
+        await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
         expect(mockNext).toHaveBeenCalledWith(error);
       }
@@ -140,7 +129,43 @@ describe("asyncHandler", () => {
   });
 
   describe("types génériques", () => {
-    it("devrait accepter des fonctions avec types Express", async () => {
+    interface UserParams {
+      id: string;
+    }
+
+    interface User {
+      id: string;
+      name: string;
+      email: string;
+    }
+
+    interface CreateUserBody {
+      name: string;
+      email: string;
+    }
+
+    interface SearchQuery {
+      q: string;
+      limit?: string;
+    }
+
+    it("devrait typer req.params, req.body, req.query et res.json", () => {
+      const asyncFn = async (
+        req: Request<UserParams, User, CreateUserBody, SearchQuery>,
+        res: Response<User>
+      ) => {
+        const id: string = req.params.id;
+        const name: string = req.body.name;
+        const limit: string | undefined = req.query.limit;
+        res.json({ id, name, email: limit ?? "non renseigné" });
+      };
+
+      const wrappedHandler = asyncHandler<UserParams, User, CreateUserBody, SearchQuery>(asyncFn);
+
+      expect(typeof wrappedHandler).toBe("function");
+    });
+
+    it("devrait accepter des fonctions avec les types Express par défaut", () => {
       const asyncFn = async (req: Request, res: Response) => {
         const _id = req.params.id;
         const _name = req.body.name;
@@ -149,8 +174,17 @@ describe("asyncHandler", () => {
 
       const wrappedHandler = asyncHandler(asyncFn);
 
-      // Cela devrait compiler sans erreur
       expect(typeof wrappedHandler).toBe("function");
+    });
+
+    it("devrait retourner un RequestHandler compatible avec Express", () => {
+      const handler = asyncHandler<UserParams, User>(async (_req, res) => {
+        res.json({ id: "1", name: "Test", email: "test@example.com" });
+      });
+
+      const requestHandler: RequestHandler<UserParams, User> = handler;
+
+      expect(requestHandler).toBe(handler);
     });
   });
 
@@ -159,11 +193,7 @@ describe("asyncHandler", () => {
       const asyncFn = jest.fn().mockResolvedValue(null);
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockNext).not.toHaveBeenCalled();
     });
@@ -172,11 +202,7 @@ describe("asyncHandler", () => {
       const asyncFn = jest.fn().mockResolvedValue(undefined);
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockNext).not.toHaveBeenCalled();
     });
@@ -185,11 +211,7 @@ describe("asyncHandler", () => {
       const asyncFn = jest.fn().mockResolvedValue(undefined);
       const wrappedHandler = asyncHandler(asyncFn);
 
-      await wrappedHandler(
-        mockReq as Request,
-        mockRes as Response,
-        mockNext
-      );
+      await wrappedHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(asyncFn).toHaveBeenCalled();
       expect(mockNext).not.toHaveBeenCalled();
