@@ -1,6 +1,6 @@
 {
   "name": "async-express-error",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Simplifiez la gestion des erreurs pour les fonctions asynchrones dans Node.js et Express avec un support TypeScript complet.",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
